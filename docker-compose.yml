@@ -1,0 +1,11 @@
+services:
+  race-bono:
+    build: .
+    container_name: ctf-race-bono
+    ports:
+      - "8001:8000"              
+    environment:
+      - JWT_SECRET=380d4bc5-ed6e-44d5-97f3-47bc69a3e561         
+      - RACE_DELAY=0.075             
+    restart: unless-stopped
+    mem_limit: 256m

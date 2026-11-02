@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TokenShop — Store</title>
+  <style>
+    :root {
+      --red: #e11d2a;
+      --red-dark: #b3141f;
+      --ink: #1a1a1f;
+      --muted: #8a8a93;
+      --line: #ececef;
+      --green: #12995b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0; background: #f6f6f8; color: var(--ink);
+    }
+    header {
+      background: #fff; border-bottom: 1px solid var(--line);
+      padding: 16px 28px; display: flex; align-items: center; justify-content: space-between;
+    }
+    header .brand { font-size: 18px; font-weight: 700; }
+    header .brand span { color: var(--red); }
+    .right { display: flex; align-items: center; gap: 18px; }
+    .bal-wrap { text-align: right; }
+    .bal-label { font-size: 11px; color: var(--muted); }
+    .bal { font-size: 20px; font-weight: 700; }
+    .who { font-size: 12px; color: var(--muted); }
+    .btn {
+      padding: 8px 14px; border: 1px solid var(--line); border-radius: 9px;
+      background: #fff; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer;
+    }
+    .btn.red { background: var(--red); color: #fff; border-color: var(--red); font-weight: 600; }
+    .btn.red:hover { background: var(--red-dark); }
+    main { max-width: 920px; margin: 0 auto; padding: 28px; }
+    .bonus {
+      background: #fff; border: 1px solid var(--line); border-radius: 14px;
+      padding: 18px 20px; display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 26px;
+    }
+    .bonus .t { font-weight: 600; }
+    .bonus .s { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px; }
+    .card {
+      background: #fff; border: 1px solid var(--line); border-radius: 14px;
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .thumb { aspect-ratio: 4 / 3; background: #fafafb; display: flex; align-items: center; justify-content: center; }
+    .thumb svg { width: 56%; height: 56%; }
+    .card.flag .thumb { background: linear-gradient(135deg, #fff0f1, #ffe3e5); }
+    .info { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .name { font-weight: 600; font-size: 15px; }
+    .price { font-size: 18px; font-weight: 700; }
+    .price.flag { color: var(--red); }
+    .buy {
+      margin-top: auto; padding: 10px; border: 0; border-radius: 10px;
+      background: var(--ink); color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .buy.flag { background: var(--red); }
+    .buy:hover { opacity: .9; }
+    .toast {
+      position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
+      background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 10px;
+      font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw;
+    }
+    .toast.show { opacity: 1; }
+    .toast.good { background: var(--green); }
+    .toast.flag { background: var(--red); font-weight: 700; }
+    .flagbox {
+      display: none; background: #fff; border: 1.5px solid var(--red);
+      border-left: 5px solid var(--red); border-radius: 14px; padding: 18px 20px;
+      margin-bottom: 24px;
+    }
+    .flagbox.show { display: block; }
+    .flagbox .t { font-size: 12px; font-weight: 700; color: var(--red); letter-spacing: .5px; }
+    .flagbox .code {
+      margin-top: 8px; font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 18px; font-weight: 700; color: var(--ink);
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    .flagbox .copy {
+      padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px;
+      background: #fafafb; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer;
+    }
+    .flagbox .copy:hover { border-color: var(--red); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Token<span>Shop</span></div>
+    <div class="right">
+      <div class="bal-wrap">
+        <div class="bal-label">Balance</div>
+        <div class="bal">$<span id="bal">—</span></div>
+      </div>
+      <div class="who" id="who"></div>
+      <button class="btn" onclick="resetAcct()">Reset</button>
+      <button class="btn" onclick="logout()">Log out</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="flagbox" id="flagbox">
+      <div class="t">FLAG CAPTURED</div>
+      <div class="code">
+        <span id="flagval"></span>
+        <button class="copy" onclick="copyFlag()">Copy</button>
+      </div>
+    </div>
+
+    <div class="bonus">
+      <div>
+        <div class="t">Welcome bonus</div>
+        <div class="s">Claim your one-time $50 credit.</div>
+      </div>
+      <button class="btn red" onclick="redeem()">Redeem $50</button>
+    </div>
+
+    <div class="grid">
+      {% for id, p in products.items() %}
+      <div class="card {{ 'flag' if p.flag else '' }}">
+        <div class="thumb">{% include 'svg_' + id + '.svg' ignore missing %}</div>
+        <div class="info">
+          <div class="name">{{ p.name }}</div>
+          <div class="price {{ 'flag' if p.flag else '' }}">${{ p.price }}</div>
+          <button class="buy {{ 'flag' if p.flag else '' }}" onclick="buy('{{ id }}')">
+            {{ 'Buy flag' if p.flag else 'Buy' }}
+          </button>
+        </div>
+      </div>
+      {% endfor %}
+
+			<!-- Reto independiente: imagen descargable -->
+		<div class="card">
+			<div class="thumb">
+				<img src="/static/reto.png" alt="Challenge J"
+						 style="width:100%; height:100%; object-fit:cover">
+			</div>
+			<div class="info">
+				<div class="name">Mystery Item</div>
+				<div class="price">Challenge: Distorsion</div>
+				<a class="buy" href="/static/reto.zip" download
+					 style="display:block; text-align:center; text-decoration:none">Download</a>
+			</div>
+		</div>
+
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const TOKEN = localStorage.getItem("token");
+    if (!TOKEN) window.location.href = "/";
+    const H = { "Authorization": "Bearer " + TOKEN, "Content-Type": "application/json" };
+
+    function toast(text, kind) {
+      const t = document.getElementById("toast");
+      t.textContent = text;
+      t.className = "toast show " + (kind || "");
+      setTimeout(() => (t.className = "toast"), 3500);
+    }
+
+    async function refresh() {
+      const res = await fetch("/api/me", { headers: H });
+      if (res.status !== 200) { logout(); return; }
+      const d = await res.json();
+      bal.textContent = d.balance;
+      who.textContent = d.username + " · " + d.role;
+    }
+
+    async function redeem() {
+      const res = await fetch("/api/redeem-bonus", { method: "POST", headers: H });
+      const d = await res.json();
+      toast(d.message || d.error || "", res.status === 200 ? "good" : "");
+      refresh();
+    }
+
+    async function buy(item) {
+      const res = await fetch("/api/buy", {
+        method: "POST", headers: H, body: JSON.stringify({ item }),
+      });
+      const d = await res.json();
+      if (res.status === 200 && d.flag) {
+        showFlag(d.flag);
+        localStorage.setItem("flag", d.flag);   // persists across reloads
+      } else if (res.status === 200) {
+        toast(d.message, "good");
+      } else {
+        toast(d.error || ("error " + res.status), "");
+      }
+      refresh();
+    }
+
+    function resetAcct() {
+      fetch("/api/reset", { method: "POST", headers: H })
+        .then(r => r.json()).then(d => { toast(d.message || "", "good"); refresh(); });
+    }
+
+		async function logout() {
+			try { await fetch("/api/account/delete", { method: "POST", headers: H }); } catch (e) {}
+			localStorage.removeItem("token"); localStorage.removeItem("flag");
+			window.location.href = "/";
+		}
+
+		window.addEventListener("pagehide", () => {
+			if (localStorage.getItem("flag")) {
+				navigator.sendBeacon("/api/account/delete");   // cookie auth, no headers needed
+				localStorage.removeItem("flag");
+			}
+		});
+
+    function showFlag(flag) {
+      document.getElementById("flagval").textContent = flag;
+      document.getElementById("flagbox").classList.add("show");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function copyFlag() {
+      navigator.clipboard.writeText(document.getElementById("flagval").textContent);
+    }
+
+    // Re-show the flag if this team already captured it (survives reload).
+    const savedFlag = localStorage.getItem("flag");
+    if (savedFlag) showFlag(savedFlag);
+
+		if (TOKEN) refresh();
+  </script>
+</body>
+</html>
